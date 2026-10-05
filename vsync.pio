@@ -1,0 +1,48 @@
+.program vsync
+.side_set 1 opt
+
+pull block
+.wrap_target
+
+; ACTIVE
+mov x, osr
+active:
+    wait 1 irq 0
+    irq 1
+    jmp x-- active
+
+; FRONTPORCH
+set y, 9
+frontprch:
+    wait 1 irq 0
+    jmp y-- frontprch
+
+; SYNC
+set pins, 0
+wait 1 irq 0
+wait 1 irq 0
+
+; BACKPORCH
+set y, 31
+backprch:
+    wait 1 irq 0    side 1
+    jmp y-- backprch
+
+.wrap
+
+% c-sdk{
+    static inline void vsync_program_init(PIO pio, uint state_machine, uint offset, uint pin, float div)
+    {
+        pio_sm_config config = vsync_program_get_default_config(offset);
+
+        sm_config_set_set_pins(&config, pin, 1);
+        sm_config_set_sideset_pins(&config, pin);
+
+        pio_gpio_init(pio, pin);
+        pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 1, true);
+
+        sm_config_set_clkdiv(&config, div);
+
+        pio_sm_init(pio, state_machine, offset, &config);
+    }
+%}

@@ -1,0 +1,37 @@
+.program rgb
+
+pull block
+mov y, osr
+
+.wrap_target
+
+set pins, 0
+mov x, y
+
+wait 1 irq 1
+
+colorout:
+    out pins, 3
+    jmp x-- colorout
+
+.wrap
+
+% c-sdk {
+    static inline void rgb_program_init(PIO pio, uint state_machine, uint offset, uint pin, float div)
+    {
+        pio_sm_config config = rgb_program_get_default_config(offset);
+
+        pio_gpio_init(pio, pin);
+        pio_gpio_init(pio, pin + 1);
+        pio_gpio_init(pio, pin + 2);
+
+        sm_config_set_set_pins(&config, pin, 3);
+        sm_config_set_out_pins(&config, pin, 3);
+
+        pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 3, true);
+
+        sm_config_set_clkdiv(&config, div);
+
+        pio_sm_init(pio, state_machine, offset, &config);
+    }
+%}

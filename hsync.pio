@@ -1,0 +1,38 @@
+.program hsync
+
+pull block
+.wrap_target
+
+; ACTIVE + FRONTPORCH (640 + 16 - 1)
+mov x, osr
+activeprch:
+    jmp x-- activeprch
+
+; SYNC
+set pins, 0 [31] ; 32 cycles
+set pins, 0 [31] ; 64 cycles
+set pins, 0 [31] ; 96 cycles
+
+; BACKPORCH
+set pins, 1 [31] ; 32 cycles
+set pins, 1 [12] ; 44 cycles
+irq 0       [1]  ; 47 cycles
+
+.wrap
+
+% c-sdk {
+    static inline void hsync_program_init(PIO pio, uint state_machine, uint offset, uint pin, float div)
+    {
+        pio_sm_config config = hsync_program_get_default_config(offset);
+
+        sm_config_set_set_pins(&config, pin, 1);
+
+        pio_gpio_init(pio, pin);
+
+        pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 1, true);
+
+        sm_config_set_clkdiv(&config, div);
+
+        pio_sm_init(pio, state_machine, offset, &config);
+    }
+%}
