@@ -5,8 +5,8 @@ pull block
 
 ; ACTIVE + FRONTPORCH (640 + 16 - 1)
 mov x, osr
-activeprch:
-    jmp x-- activeprch
+activeporch:
+    jmp x-- activeporch
 
 ; SYNC
 set pins, 0 [31] ; 32 cycles
@@ -15,8 +15,8 @@ set pins, 0 [31] ; 96 cycles
 
 ; BACKPORCH
 set pins, 1 [31] ; 32 cycles
-set pins, 1 [12] ; 44 cycles
-irq 0       [1]  ; 47 cycles
+set pins, 1 [12] ; 47 cycles
+irq 0       [1]  ; 48 cycles
 
 .wrap
 

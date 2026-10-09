@@ -13,9 +13,9 @@ active:
 
 ; FRONTPORCH
 set y, 9
-frontprch:
+frontporch:
     wait 1 irq 0
-    jmp y-- frontprch
+    jmp y-- frontporch
 
 ; SYNC
 set pins, 0
@@ -24,9 +24,9 @@ wait 1 irq 0
 
 ; BACKPORCH
 set y, 31
-backprch:
+backporch:
     wait 1 irq 0    side 1
-    jmp y-- backprch
+    jmp y-- backporch
 
 .wrap
 
