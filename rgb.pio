@@ -2,16 +2,17 @@
 
 pull block
 mov y, osr
+out null, 32 ; Discard the width word; autopull prepares the first pixel
 
 .wrap_target
 
-set pins, 0
+mov pins, null ; Black throughout horizontal and vertical blanking.
 mov x, y
 
-wait 1 irq 1
+wait 1 irq 1 [3] ; Align with HSYNC through the VSYNC IRQ handoff.
 
 colorout:
-    out pins, 3
+    out pins, 8
     jmp x-- colorout
 
 .wrap
@@ -21,14 +22,18 @@ colorout:
     {
         pio_sm_config config = rgb_program_get_default_config(offset);
 
-        pio_gpio_init(pio, pin);
-        pio_gpio_init(pio, pin + 1);
-        pio_gpio_init(pio, pin + 2);
+        sm_config_set_out_pins(&config, pin, 8);
+        // Byte-wide DMA writes are replicated across the FIFO word.
+        // Consume one byte per OUT, then automatically load the next word.
+        sm_config_set_out_shift(&config, true, true, 8);
+        sm_config_set_fifo_join(&config, PIO_FIFO_JOIN_TX);
 
-        sm_config_set_set_pins(&config, pin, 3);
-        sm_config_set_out_pins(&config, pin, 3);
+        for (int i = 0; i < 8; i++)
+        {
+            pio_gpio_init(pio, pin + i);
+        }
 
-        pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 3, true);
+        pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 8, true);
 
         sm_config_set_clkdiv(&config, div);
 

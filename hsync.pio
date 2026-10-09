@@ -3,7 +3,7 @@
 pull block
 .wrap_target
 
-; ACTIVE + FRONTPORCH (640 + 16 - 1)
+; ACTIVE + FRONTPORCH (640 + 16 cycles including MOV)
 mov x, osr
 activeporch:
     jmp x-- activeporch
@@ -15,8 +15,8 @@ set pins, 0 [31] ; 96 cycles
 
 ; BACKPORCH
 set pins, 1 [31] ; 32 cycles
-set pins, 1 [12] ; 47 cycles
-irq 0       [1]  ; 48 cycles
+set pins, 1 [12] ; 46 cycles
+irq 0       [1]  ;
 
 .wrap
 
