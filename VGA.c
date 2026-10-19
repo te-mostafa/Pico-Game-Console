@@ -10,6 +10,7 @@
 #include "vsync.pio.h"
 #include "rgb.pio.h"
 
+
 #define TXCOUNT 307200 // 640 * 480 pixel framebuffer
 uint8_t framebuffer[TXCOUNT];
 uint8_t* framebuffer_address = &framebuffer[0];
@@ -21,8 +22,7 @@ uint8_t* framebuffer_address = &framebuffer[0];
 
 int main()
 {
-    uint8_t color = 0x2e;
-    memset(framebuffer, color, TXCOUNT);
+    memset(framebuffer, 0xFF, TXCOUNT);
     set_sys_clock_khz(126000, true);
     static const float vga_freq = 25200000;
     PIO pio = pio0;
@@ -44,7 +44,6 @@ int main()
 
     hsync_program_init(pio, hsync_sm, hsync_offset, GPIO_HSYNC, div);
     vsync_program_init(pio, vsync_sm, vsync_offset, GPIO_VSYNC, div);
-    // RGB uses two instructions per pixel (OUT and JMP).
     rgb_program_init(pio, rgb_sm, rgb_offset, GPIO_RGB_BASE, div / 2.0f);
 
     int rgb_chan_0 = dma_claim_unused_channel(true);
@@ -79,13 +78,12 @@ int main()
         &c1,                                // The configuration we just created
         &dma_hw->ch[rgb_chan_0].read_addr,  // Write address (channel 0 read address)
         &framebuffer_address,               // Read address (POINTER TO AN ADDRESS)
-        dma_encode_transfer_count(1),        // One 32-bit pointer transfer.
+        dma_encode_transfer_count(1),       // One 32-bit pointer transfer.
         false                               // Don't start immediately.
     );
 
 
     pio_sm_put_blocking(pio, hsync_sm, 655);
-    // 480 active cycles - 1
     pio_sm_put_blocking(pio, vsync_sm, 479);
     pio_sm_put_blocking(pio, rgb_sm, 639);
 
@@ -94,13 +92,6 @@ int main()
     dma_start_channel_mask((1u << rgb_chan_0)) ;
 
     while (true) {
-        // sleep_ms(1000);
-        // color++;
-        // if (color >= 0xFF)
-        // {
-        //     color = 0;
-        // }
-        // memset(framebuffer, color, TXCOUNT);
         tight_loop_contents();
     }
 }

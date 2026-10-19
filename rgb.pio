@@ -1,8 +1,7 @@
 .program rgb
 
 pull block
-mov y, osr
-out null, 32 ; Discard the width word; autopull prepares the first pixel
+out y, 32
 
 .wrap_target
 

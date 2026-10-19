@@ -15,7 +15,7 @@ set pins, 0 [31] ; 96 cycles
 
 ; BACKPORCH
 set pins, 1 [31] ; 32 cycles
-set pins, 1 [12] ; 46 cycles
+set pins, 1 [12] ; 45 cycles
 irq 0       [1]  ;
 
 .wrap
