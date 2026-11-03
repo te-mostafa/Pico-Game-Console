@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 #include "pico/stdlib.h"
 #include "hardware/pio.h"
@@ -10,7 +11,13 @@
 #include "vsync.pio.h"
 #include "rgb.pio.h"
 
+#include "player_image.h"
 
+#define TARGET_FPS 60
+#define FRAME_TIME_US (1000000 / TARGET_FPS)
+
+#define WIDTH 640
+#define HEIGHT 480
 #define TXCOUNT 307200 // 640 * 480 pixel framebuffer
 uint8_t framebuffer[TXCOUNT];
 uint8_t* framebuffer_address = &framebuffer[0];
@@ -20,10 +27,79 @@ uint8_t* framebuffer_address = &framebuffer[0];
 #define GPIO_HSYNC 16 // Pin 21
 #define GPIO_VSYNC 17 // Pin 22
 
+#define COLOR_KEY 0xc7
+typedef struct
+{
+    uint32_t width;
+    uint32_t height;
+    uint8_t* data;
+} Image;
+
+void draw_image(uint8_t* framebuffer, const Image* image, int x, int y)
+{
+    int img_w = (int)image->width;
+    int img_h = (int)image->height;
+
+    if (x >= WIDTH || y >= HEIGHT || x + img_w <= 0 || y + img_h <= 0)
+        return;
+
+    int src_x = MAX(-x, 0);
+    int src_y = MAX(-y, 0);
+    int dst_x = MAX(x, 0);
+    int dst_y = MAX(y, 0);
+
+    int w = MIN(img_w - src_x, WIDTH - dst_x);
+    int h = MIN(img_h - src_y, HEIGHT - dst_y);
+
+    // for (int row = 0; row < h; row++) {
+    //     memcpy(&framebuffer[(dst_y + row) * WIDTH + dst_x],
+    //             &image->data[(src_y + row) * img_w + src_x],
+    //             w);
+    // }
+    for (int row = 0; row < h; row++) {
+        const uint8_t* src = &image->data[(src_y + row) * img_w + src_x];
+        uint8_t* dst = &framebuffer[(dst_y + row) * WIDTH + dst_x];
+
+        for (int col = 0; col < w; col++) {
+            uint8_t p = src[col];
+            if (p != COLOR_KEY)
+                dst[col] = p;
+        }
+    }
+}
+
+Image* load_image(const uint8_t* data, uint32_t size, uint32_t width)
+{
+    Image* img = malloc(sizeof(Image));
+    if (!img) return NULL;
+
+    img->data = malloc(size);
+    if (!img->data) {
+        free(img);
+        return NULL;
+    }
+
+    memcpy(img->data, data, size);
+    img->width = width;
+    img->height = size / width;
+    return img;
+}
+
 int main()
 {
     memset(framebuffer, 0xFF, TXCOUNT);
+    Image* demetri = load_image(player, sizeof(player), 16);
+    draw_image(framebuffer, demetri, 320, 240);
+    draw_image(framebuffer, demetri, -4, 200);
+    draw_image(framebuffer, demetri, 100, -5);
+    draw_image(framebuffer, demetri, 420, 69);
+    draw_image(framebuffer, demetri, 67, 309);
+    draw_image(framebuffer, demetri, 504, 430);
+    draw_image(framebuffer, demetri, 635, 410);
+    draw_image(framebuffer, demetri, 600, 470);
     set_sys_clock_khz(126000, true);
+    uint32_t next_frame_time = time_us_32();
+
     static const float vga_freq = 25200000;
     PIO pio = pio0;
 
@@ -82,7 +158,6 @@ int main()
         false                               // Don't start immediately.
     );
 
-
     pio_sm_put_blocking(pio, hsync_sm, 655);
     pio_sm_put_blocking(pio, vsync_sm, 479);
     pio_sm_put_blocking(pio, rgb_sm, 639);
@@ -91,7 +166,30 @@ int main()
 
     dma_start_channel_mask((1u << rgb_chan_0)) ;
 
+    int x = 0;
     while (true) {
-        tight_loop_contents();
+        uint32_t start_time = time_us_32();
+
+        // 1. Read input
+        // 2. Update game / simulation logic
+        // 3. Trigger DMA / non-blocking draw to screen
+
+
+        draw_image(framebuffer, demetri, x++, 350);
+        if (x > 656)
+        {
+            x = -16;
+        }
+        // Calculate time spent and wait out the remainder of the 16.67ms frame budget
+        next_frame_time += FRAME_TIME_US;
+        int32_t sleep_time = next_frame_time - time_us_32();
+        
+        if (sleep_time > 0) {
+            sleep_us(sleep_time);
+        } else {
+            // We missed the 60 FPS deadline; reset timing baseline
+            next_frame_time = time_us_32();
+        }
+        // tight_loop_contents();
     }
 }
