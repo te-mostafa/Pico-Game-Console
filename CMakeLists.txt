@@ -59,6 +59,7 @@ target_include_directories(VGA PRIVATE
 
 # Add any user requested libraries
 target_link_libraries(VGA 
+      hardware_i2c
       hardware_pio  
       hardware_clocks
       hardware_dma

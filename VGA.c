@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "pico/stdlib.h"
+#include "hardware/i2c.h"
 #include "hardware/pio.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
@@ -28,6 +29,8 @@ uint8_t* framebuffer_address = &framebuffer[0];
 #define GPIO_VSYNC 17 // Pin 22
 
 #define COLOR_KEY 0xc7
+
+#define I2C_PORT i2c1
 typedef struct
 {
     uint32_t width;
@@ -85,6 +88,26 @@ Image* load_image(const uint8_t* data, uint32_t size, uint32_t width)
     return img;
 }
 
+void init_controller()
+{
+    i2c_init(I2C_PORT, 400000);
+    gpio_set_function(2, GPIO_FUNC_I2C);
+    gpio_set_function(3, GPIO_FUNC_I2C);
+    gpio_pull_up(2);
+    gpio_pull_up(3);
+
+    // Give controller time to wake up
+    sleep_ms(100);
+
+    uint8_t init1[2] = {0xF0, 0x55};
+    uint8_t init2[2] = {0xFB, 0x00};
+
+    i2c_write_blocking(I2C_PORT, 0x52, init1, 2, false);
+    sleep_ms(10);
+    i2c_write_blocking(I2C_PORT, 0x52, init2, 2, false);
+    sleep_ms(10);
+}
+
 int main()
 {
     memset(framebuffer, 0xFF, TXCOUNT);
@@ -98,12 +121,15 @@ int main()
     draw_image(framebuffer, demetri, 635, 410);
     draw_image(framebuffer, demetri, 600, 470);
     set_sys_clock_khz(126000, true);
-    uint32_t next_frame_time = time_us_32();
-
+    
     static const float vga_freq = 25200000;
     PIO pio = pio0;
-
+    
     stdio_init_all();
+
+    init_controller();
+
+    uint32_t next_frame_time = time_us_32();
 
     uint hsync_offset = pio_add_program(pio, &hsync_program);
     uint vsync_offset = pio_add_program(pio, &vsync_program);
@@ -174,8 +200,19 @@ int main()
         // 2. Update game / simulation logic
         // 3. Trigger DMA / non-blocking draw to screen
 
+        uint8_t cmd = 0x00;
+        uint8_t input[6] = {};
 
-        draw_image(framebuffer, demetri, x++, 350);
+        i2c_write_blocking(I2C_PORT, 0x52, &cmd, 1, false);
+        sleep_us(200);
+        int n = i2c_read_blocking(I2C_PORT, 0x52, input, 6, false);
+        
+        if (n == 6) {
+            if (!(input[4] & 0x80)) x++;   // D-pad right
+            if (!(input[5] & 0x02)) x--;   // D-pad left
+        }
+
+        draw_image(framebuffer, demetri, x, 350);
         if (x > 656)
         {
             x = -16;
