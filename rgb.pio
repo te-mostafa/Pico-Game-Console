@@ -11,7 +11,7 @@ mov x, y
 wait 1 irq 1 [3] ; Align with HSYNC through the VSYNC IRQ handoff.
 
 colorout:
-    out pins, 8
+    out pins, 8 [3]
     jmp x-- colorout
 
 .wrap
@@ -34,7 +34,7 @@ colorout:
 
         pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 8, true);
 
-        sm_config_set_clkdiv(&config, div);
+        //sm_config_set_clkdiv(&config, div);
 
         pio_sm_init(pio, state_machine, offset, &config);
     }

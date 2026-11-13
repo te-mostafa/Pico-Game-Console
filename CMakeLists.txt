@@ -63,6 +63,7 @@ target_link_libraries(VGA
       hardware_pio  
       hardware_clocks
       hardware_dma
+      hardware_pwm
     )
 
 pico_add_extra_outputs(VGA)
