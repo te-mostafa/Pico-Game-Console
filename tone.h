@@ -1,5 +1,5 @@
-// A 440 Hz audio tone at a 22 kHz sample rate, 8-bit samples expanded to
-// 16-bits each for easy copying to a PWM slice with DMA.
+// Unsigned 8-bit PCM samples stored as 16-bit PWM compare values in SRAM.
+#define AUDIO_SAMPLE_RATE 22000u
 
 #define AUDIO_SAMPLES 10942
 // array size is 10942
