@@ -52,6 +52,7 @@ void PollController(void)
     uint8_t input[sizeof(currInput)];
     if (i2c_write_blocking(I2C_PORT, CONTROLLER_ADDRESS, &command, 1, false) != 1)
         return;
+
     sleep_us(200);
     if (i2c_read_blocking(I2C_PORT, CONTROLLER_ADDRESS, input, sizeof(input), false) != sizeof(input))
         return;
@@ -85,4 +86,18 @@ int8_t GetLeftStickX(void)
 int8_t GetLeftStickY(void)
 {
     return input_valid ? (int8_t)((currInput[1] & 0x3f) - 31) : 0;
+}
+
+int8_t GetRightStickX(void)
+{
+    uint8_t value = ((currInput[0] & 0xC0) >> 3) |
+                    ((currInput[1] & 0xC0) >> 5) |
+                    ((currInput[2] & 0x80) >> 7);
+    
+    return input_valid ? (int8_t)(value - 15) : 0;
+}
+
+int8_t GetRightStickY(void)
+{
+    return input_valid ? (int8_t)((currInput[2] & 0x1f) - 15) : 0;
 }

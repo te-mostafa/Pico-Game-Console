@@ -16,6 +16,14 @@ uint8_t framebuffer[TXCOUNT];
 // DMA reads this pointer again at each frame boundary; it must outlive InitVideo.
 static uint8_t *framebuffer_address = framebuffer;
 
+volatile bool vblank_started = false;
+
+void __isr on_vblank_irq() {
+    pio_interrupt_clear(pio0, 2);
+    vblank_started = true;
+}
+
+
 void InitVideo(void)
 {
     static const float vga_freq = 25200000;
@@ -62,6 +70,10 @@ void InitVideo(void)
     dma_channel_configure(
         rgb_chan_1, &c1, &dma_hw->ch[rgb_chan_0].read_addr,
         &framebuffer_address, dma_encode_transfer_count(1), false);
+
+    pio_set_irq0_source_enabled(pio0, pis_interrupt2, true);
+    irq_set_exclusive_handler(PIO0_IRQ_0, on_vblank_irq);
+    irq_set_enabled(PIO0_IRQ_0, true);
 
     pio_sm_put_blocking(pio, hsync_sm, 655);
     pio_sm_put_blocking(pio, vsync_sm, HEIGHT - 1);

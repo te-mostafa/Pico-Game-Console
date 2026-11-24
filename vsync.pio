@@ -11,6 +11,8 @@ active:
     irq 1
     jmp x-- active
 
+irq nowait 2
+
 ; FRONTPORCH
 set y, 9
 frontporch:

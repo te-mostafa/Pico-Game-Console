@@ -2,6 +2,7 @@
 
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
+#include "hardware/sync.h"
 
 #include "video.h"
 #include "draw.h"
@@ -29,7 +30,6 @@ int main()
     InitController();
     InitAudio(AUDIO_SAMPLE_RATE);
 
-    uint32_t next_frame_time = time_us_32();
     int x = 0;
     int y = 0;
     while (true) 
@@ -43,10 +43,10 @@ int main()
             PlaySound(audio_buffer, AUDIO_SAMPLES);
         }
 
-        ClearScreen(0xFF);
-
         int8_t left_stick_x = GetLeftStickX();
-        x += left_stick_x * (abs(left_stick_x) > 2);
+        int8_t right_stick_x = GetRightStickX();
+        // x += left_stick_x * (abs(left_stick_x) > 2);
+        x += right_stick_x * (abs(right_stick_x) > 1);
         if (IsButtonDown(BUTTON_RIGHT)) x++;
         if (IsButtonDown(BUTTON_LEFT)) x--;
 
@@ -55,8 +55,7 @@ int main()
         if (IsButtonDown(BUTTON_DOWN)) y++;
         if (IsButtonDown(BUTTON_UP)) y--;
 
-        DrawImageWithAlpha(demetri, x, y, COLOR_KEY);
-
+        
         if (x > WIDTH + 16)
         {
             x = -16;
@@ -66,16 +65,14 @@ int main()
             x = WIDTH;
         }
 
-        // Calculate time spent and wait out the remainder of the 16.67ms frame budget
-        next_frame_time += FRAME_TIME_US;
-        int32_t sleep_time = next_frame_time - time_us_32();
-        
-        if (sleep_time > 0) {
-            sleep_us(sleep_time);
-        } else {
-            // We missed the 60 FPS deadline; reset timing baseline
-            next_frame_time = time_us_32();
+        // Wait for vsync to enter front porch so we can safely draw to the framebuffer
+        // and limit frame rate to 60 fps
+        while (!vblank_started) {
+            tight_loop_contents();
         }
-        // tight_loop_contents();
+        vblank_started = false;
+
+        ClearScreen(0xEF);
+        DrawImageWithAlpha(demetri, x, y, COLOR_KEY);
     }
 }
