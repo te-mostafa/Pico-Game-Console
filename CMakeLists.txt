@@ -35,7 +35,7 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(VGA VGA.c video.c gamepad.c audio.c draw.c)
+add_executable(VGA VGA.c video.c gamepad.c audio.c audio_mixer.c draw.c)
 
 pico_generate_pio_header(VGA ${CMAKE_CURRENT_LIST_DIR}/hsync.pio)
 pico_generate_pio_header(VGA ${CMAKE_CURRENT_LIST_DIR}/vsync.pio)

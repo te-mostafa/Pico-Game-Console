@@ -25,7 +25,7 @@ int main()
         .width = 16,
         .height = 16,
         .data = player,
-        .flags = FLIP_HORIZONTAL | FLIP_VERTICAL
+        .flags = FLIP_HORIZONTAL | FLIP_VERTICAL | ALPHA
     };
 
     sprites[0] = demetri;
@@ -42,6 +42,14 @@ int main()
 
         int dx = IsButtonDown(BUTTON_RIGHT) - IsButtonDown(BUTTON_LEFT);
         int dy = IsButtonDown(BUTTON_DOWN) - IsButtonDown(BUTTON_UP);
+
+        if (IsButtonPressed(BUTTON_X)) {
+            sprites[0].flags ^= FLIP_VERTICAL;
+        }
+
+        if (IsButtonPressed(BUTTON_Y)) {
+            sprites[0].flags ^= FLIP_HORIZONTAL;
+        }
 
         sprites[0].x += dx;
         sprites[0].y += dy;

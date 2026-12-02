@@ -1,24 +1,29 @@
 #include "audio.h"
+#include "audio_mixer.h"
 
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 #include "hardware/pwm.h"
+#include "hardware/sync.h"
 
 #define GPIO_AUDIO 28
 #define AUDIO_PWM_WRAP 255u
 
 static int pwm_chan = -1;
 static bool initialized;
+static uint16_t mix_blocks[2][AUDIO_BLOCK_SAMPLES];
+static unsigned playing_block;
 
-static void audio_dma_handler(void) {
-    if (dma_hw->ints0 & (1u << pwm_chan))
-    {
-        dma_hw->ints0 = (1u << pwm_chan);
-        // Leave the output at the unsigned audio midpoint after the clip ends.
-        pwm_set_gpio_level(GPIO_AUDIO, 128);
-    }
+static void __not_in_flash_func(audio_dma_handler)(void)
+{
+    dma_channel_acknowledge_irq0(pwm_chan);
+    unsigned finished = playing_block;
+    playing_block ^= 1u;
+    // The trigger reloads the block transfer count. Mix while DMA plays the next block.
+    dma_channel_set_read_addr(pwm_chan, mix_blocks[playing_block], true);
+    AudioMixerFill(mix_blocks[finished]);
 }
 
 void InitAudio(uint32_t sample_rate)
@@ -64,33 +69,31 @@ void InitAudio(uint32_t sample_rate)
     channel_config_set_write_increment(&pwm_conf, false);
     channel_config_set_dreq(&pwm_conf, dma_get_timer_dreq(audio_dma_timer));
 
+    AudioMixerFill(mix_blocks[0]);
+    AudioMixerFill(mix_blocks[1]);
     dma_channel_configure(
         pwm_chan,
         &pwm_conf,
         &pwm_hw->slice[audio_pin_slice].cc, // Write to PWM counter compare
-        NULL, // The sample buffer and length are supplied by PlaySound.
-        dma_encode_transfer_count(0),
+        mix_blocks[0],
+        dma_encode_transfer_count(AUDIO_BLOCK_SAMPLES),
         false
     );
 
-    // Setup interrupt handler to fire when PWM DMA channel has gone through the
-    // whole audio buffer
+    // Let the higher-priority video DMA interrupt preempt block mixing.
+    irq_set_priority(DMA_IRQ_0, PICO_LOWEST_IRQ_PRIORITY);
     dma_channel_set_irq0_enabled(pwm_chan, true);
     irq_set_exclusive_handler(DMA_IRQ_0, audio_dma_handler);
     irq_set_enabled(DMA_IRQ_0, true);
+    dma_start_channel_mask(1u << pwm_chan);
     initialized = true;
 }
 
 bool PlaySound(const uint16_t *samples, uint32_t sample_count)
 {
-    if (!initialized || samples == NULL || sample_count == 0 ||
-        dma_channel_is_busy(pwm_chan)) {
-        return false;
-    }
-
-    // Discard any completion IRQ from the previous sound before rearming DMA.
-    dma_channel_acknowledge_irq0(pwm_chan);
-    dma_channel_set_read_addr(pwm_chan, samples, false);
-    dma_channel_set_transfer_count(pwm_chan, dma_encode_transfer_count(sample_count), true);
-    return true;
+    if (!initialized) return false;
+    uint32_t saved = save_and_disable_interrupts();
+    bool accepted = AudioMixerAdd(samples, sample_count);
+    restore_interrupts(saved);
+    return accepted;
 }

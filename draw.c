@@ -25,15 +25,27 @@ void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
         int x0 = MAX(s->x, 0);
         int x1 = MIN(s->x + s->width, WIDTH);
         if (sy < 0 || sy >= s->height || x0 >= x1) return;
+
+        uint8_t slow_copy_flags = FLIP_HORIZONTAL | ALPHA;
     
-        if (!(s->flags & FLIP_HORIZONTAL)) {
+        if (!(s->flags & slow_copy_flags)) {
             const uint8_t *sprite_row = s->data + sy * s->width + (x0 - s->x);
             memcpy(line + x0, sprite_row, x1 - x0);
         } else {
             for (int x = x0; x < x1; ++x) {
-                int sx = s->x - x;
-                sx = s->width - sx - 1;
-                line[x] = s->data[sy * s->width + sx];
+                int sx = x - s->x;
+
+                if (s->flags & FLIP_HORIZONTAL){
+                    sx = s->width - sx - 1;
+                }
+
+                uint8_t pixel = s->data[sy * s->width + sx];
+
+                if ((s->flags & ALPHA) && (pixel == COLOR_KEY)){
+                    continue;
+                }
+
+                line[x] = pixel;
             }
         }
     }

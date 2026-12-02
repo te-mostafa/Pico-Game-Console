@@ -5,8 +5,12 @@
 
 #define MAX_SPRITES 128
 
-#define FLIP_VERTICAL 1
+#define FLIP_VERTICAL   1
 #define FLIP_HORIZONTAL 2
+#define ALPHA           4
+
+#define COLOR_KEY     0xC7
+
 typedef struct
 {
     int16_t x, y;
