@@ -22,9 +22,8 @@ colorout:
         pio_sm_config config = rgb_program_get_default_config(offset);
 
         sm_config_set_out_pins(&config, pin, 8);
-        // Byte-wide DMA writes are replicated across the FIFO word.
-        // Consume one byte per OUT, then automatically load the next word.
-        sm_config_set_out_shift(&config, true, true, 8);
+        // DMA packs four consecutive pixels per word, least-significant byte first.
+        sm_config_set_out_shift(&config, true, true, 32);
         sm_config_set_fifo_join(&config, PIO_FIFO_JOIN_TX);
 
         for (int i = 0; i < 8; i++)
@@ -34,7 +33,7 @@ colorout:
 
         pio_sm_set_consecutive_pindirs(pio, state_machine, pin, 8, true);
 
-        //sm_config_set_clkdiv(&config, div);
+        sm_config_set_clkdiv(&config, div);
 
         pio_sm_init(pio, state_machine, offset, &config);
     }

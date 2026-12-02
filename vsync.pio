@@ -1,5 +1,6 @@
 .program vsync
 .side_set 1 opt
+.define public DUMMY_LINES 2
 
 pull block
 .wrap_target
@@ -10,8 +11,6 @@ active:
     wait 1 irq 0
     irq 1
     jmp x-- active
-
-irq nowait 2
 
 ; FRONTPORCH
 set y, 9
@@ -25,7 +24,7 @@ wait 1 irq 0
 wait 1 irq 0
 
 ; BACKPORCH
-set y, 31
+set y, (31 - DUMMY_LINES)
 backporch:
     wait 1 irq 0    side 1
     jmp y-- backporch

@@ -8,11 +8,9 @@
 #define HEIGHT 480
 #define TXCOUNT (WIDTH * HEIGHT)
 
-extern uint8_t framebuffer[TXCOUNT];
-
-extern volatile bool vblank_started;
-
-// Call once, after configuring clk_sys and filling the framebuffer.
+// Call once after configuring clk_sys. Primes both scanline buffers.
 void InitVideo(void);
+
+void WaitForVblank(void);
 
 #endif

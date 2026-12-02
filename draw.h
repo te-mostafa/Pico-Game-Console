@@ -3,21 +3,29 @@
 
 #include <stdint.h>
 
+#define MAX_SPRITES 128
+
+#define FLIP_VERTICAL 1
+#define FLIP_HORIZONTAL 2
 typedef struct
 {
-    uint32_t width;
-    uint32_t height;
-    uint8_t* data;
-} Image;
+    int16_t x, y;
+    uint8_t width, height;
+    const uint8_t* data;
+    uint8_t flags;
+} Sprite;
+
+extern Sprite sprites[MAX_SPRITES];
 
 // Copy packed 8-bit pixels to RAM. Returns NULL on failure.
-Image* LoadImage(const uint8_t* data, uint32_t size, uint32_t width);
+// Image* LoadImage(const uint8_t* data, uint32_t size, uint32_t width);
 
-void ClearScreen(uint8_t color);
+// Fill WIDTH 8-bit pixels for row y. Called with a one-scanline deadline.
+void RenderLine(uint8_t *line, unsigned int y);
 
 // Both draw functions clip to the screen. With alpha, pixels matching key are skipped.
-void DrawImage(const Image* image, int x, int y);
-void DrawImageWithAlpha(const Image* image, int x, int y, uint8_t key);
+// void DrawImage(const Image* image, int x, int y);
+// void DrawImageWithAlpha(const Image* image, int x, int y, uint8_t key);
 
 // void DrawRect(int x, int y, uint32_t width, uint32_t height, uint8_t color);
 
