@@ -9,7 +9,7 @@
 #define FLIP_HORIZONTAL 2
 #define ALPHA           4
 
-#define COLOR_KEY     0xC7
+#define COLOR_KEY    0xC7
 
 typedef struct
 {
@@ -20,6 +20,7 @@ typedef struct
 } Sprite;
 
 extern Sprite sprites[MAX_SPRITES];
+extern int sprite_count;
 
 // Copy packed 8-bit pixels to RAM. Returns NULL on failure.
 // Image* LoadImage(const uint8_t* data, uint32_t size, uint32_t width);
@@ -27,10 +28,5 @@ extern Sprite sprites[MAX_SPRITES];
 // Fill WIDTH 8-bit pixels for row y. Called with a one-scanline deadline.
 void RenderLine(uint8_t *line, unsigned int y);
 
-// Both draw functions clip to the screen. With alpha, pixels matching key are skipped.
-// void DrawImage(const Image* image, int x, int y);
-// void DrawImageWithAlpha(const Image* image, int x, int y, uint8_t key);
-
-// void DrawRect(int x, int y, uint32_t width, uint32_t height, uint8_t color);
 
 #endif

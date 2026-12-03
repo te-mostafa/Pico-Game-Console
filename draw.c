@@ -2,7 +2,6 @@
 #include "video.h"
 
 #include "pico/stdlib.h"
-#include <stdlib.h>
 #include <string.h>
 
 Sprite sprites[MAX_SPRITES];
@@ -11,12 +10,12 @@ int sprite_count;
 
 void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
 {
-    for (int i = 0; i < 1; i++)
+    memset(line, 0x00, WIDTH);
+
+    for (int i = 0; i < sprite_count; i++)
     {
         const Sprite *s = &sprites[i];
 
-        memset(line, 0xFF, WIDTH);
-    
         int sy = (int)y - s->y;
         if (s->flags & FLIP_VERTICAL) {
             sy = s->height - sy - 1;
@@ -24,7 +23,7 @@ void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
 
         int x0 = MAX(s->x, 0);
         int x1 = MIN(s->x + s->width, WIDTH);
-        if (sy < 0 || sy >= s->height || x0 >= x1) return;
+        if (sy < 0 || sy >= s->height || x0 >= x1) continue;
 
         uint8_t slow_copy_flags = FLIP_HORIZONTAL | ALPHA;
     

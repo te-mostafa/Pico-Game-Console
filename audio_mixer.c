@@ -1,5 +1,7 @@
 #include "audio_mixer.h"
 
+#include "pico/stdlib.h"
+
 typedef struct {
     const uint16_t *next;
     uint32_t remaining;

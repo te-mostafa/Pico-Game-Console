@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define AUDIO_SAMPLE_RATE 22050u
+
 // Call once after configuring clk_sys. The sample rate must be representable
 // as a 16-bit DMA timer fraction of clk_sys.
 void InitAudio(uint32_t sample_rate);

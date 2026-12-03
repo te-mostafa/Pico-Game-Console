@@ -10,7 +10,8 @@
 
 #include "player_image.h"
 
-#include "tone.h"
+#include "1up.h"
+#include "jump.h"
 
 int main()
 {
@@ -18,17 +19,19 @@ int main()
     
     stdio_init_all();
 
-    Sprite demetri =
+    for (int i = 0; i < 64; ++i)
     {
-        .x = 0,
-        .y = 0,
-        .width = 16,
-        .height = 16,
-        .data = player,
-        .flags = FLIP_HORIZONTAL | FLIP_VERTICAL | ALPHA
-    };
+        sprites[sprite_count++] = (Sprite)
+        {
+            .x = 16 * i,
+            .y = 16 * i + 8,
+            .width = 16,
+            .height = 16,
+            .data = player,
+            .flags = ALPHA
+        };
+    }
 
-    sprites[0] = demetri;
     InitVideo();
     InitController();
     InitAudio(AUDIO_SAMPLE_RATE);
@@ -37,7 +40,11 @@ int main()
     {
         PollController();
         if (IsButtonPressed(BUTTON_B)) {
-            PlaySound(audio_buffer, AUDIO_SAMPLES);
+            PlaySound(oneup_buffer, 10942);
+        }
+
+        if (IsButtonPressed(BUTTON_A)) {
+            PlaySound(smw_jump, 7325);
         }
 
         int dx = IsButtonDown(BUTTON_RIGHT) - IsButtonDown(BUTTON_LEFT);
