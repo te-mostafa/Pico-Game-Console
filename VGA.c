@@ -1,5 +1,8 @@
 
+#include <string.h>
+
 #include "pico/stdlib.h"
+#include "pico/rand.h"
 #include "hardware/clocks.h"
 #include "hardware/sync.h"
 
@@ -8,10 +11,229 @@
 #include "audio.h"
 #include "gamepad.h"
 
-#include "player_image.h"
+enum
+{
+    GRID_COLS = 10,
+    GRID_ROWS = 20,
+    GRID_X = 250,
+    GRID_Y = 50,
+    CELL_PITCH = 18
+};
 
-#include "1up.h"
-#include "jump.h"
+_Static_assert(GRID_ROWS * GRID_COLS <= MAX_SPRITES, "Grid exceeds sprite capacity");
+
+// Index 0 is the empty board. Indices 1..7 are the piece IDs.
+static const uint8_t colors[] = {0x49, 0xF2, 0x3F, 0x72, 0x0F, 0xC5, 0x27, 0x80};
+static uint8_t grid[GRID_ROWS][GRID_COLS];
+static uint8_t cell_colors[GRID_ROWS][GRID_COLS];
+static uint8_t shuffled_pieces[] = {0, 1, 2, 3, 4, 5, 6};
+
+const int tetrominoes[7][16] = {
+    {0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0},  // I
+    {0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0},  // O
+    {0, 0, 0, 0, 0, 0, 3, 3, 0, 3, 3, 0, 0, 0, 0, 0},  // S
+    {0, 0, 0, 0, 4, 4, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0},  // Z
+    {0, 0, 0, 0, 0, 5, 0, 0, 5, 5, 5, 0, 0, 0, 0, 0},  // T
+    {0, 0, 0, 0, 6, 0, 0, 0, 6, 6, 6, 0, 0, 0, 0, 0},  // L
+    {0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 7, 7, 0, 0, 0, 0}   // J
+};
+
+uint32_t score = 0;
+uint32_t speed = 500;
+bool gameOver = false;
+int currTetrominoIdx;
+int tetrominoCounter = 0;
+int currRotation = 0;
+int currX;
+int currY = 0;
+
+bool validPos(int tetromino, int rotation, int posX, int posY);
+int rotate(int x, int y, int rotation);
+
+static void init_grid_sprites(void)
+{
+    memset(grid, 0, sizeof(grid));
+
+    for (int y = 0; y < GRID_ROWS; ++y) {
+        for (int x = 0; x < GRID_COLS; ++x) {
+            sprites[y * GRID_COLS + x] = (Sprite){
+                .x = GRID_X + x * CELL_PITCH,
+                .y = GRID_Y + y * CELL_PITCH,
+                .width = CELL_PITCH - 1,
+                .height = CELL_PITCH - 1,
+                .data = &cell_colors[y][x],
+                .flags = HOLD_BYTE,
+            };
+        }
+    }
+
+    sprite_count = GRID_ROWS * GRID_COLS;
+}
+
+static void draw_grid(void)
+{
+    for (int y = 0; y < GRID_ROWS; ++y)
+        for (int x = 0; x < GRID_COLS; ++x)
+            cell_colors[y][x] = colors[grid[y][x]];
+
+    if (gameOver) return;
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x) {
+            int id = tetrominoes[currTetrominoIdx][rotate(x, y, currRotation)];
+            if (id) cell_colors[currY + y][currX + x] = colors[id];
+        }
+    }
+}
+
+void shuffle_list() {
+    for (int i = 6; i > 0; i--) {
+        int j = get_rand_32() % (i + 1);
+        int temp = shuffled_pieces[j];
+        shuffled_pieces[j] = shuffled_pieces[i];
+        shuffled_pieces[i] = temp;
+    }
+}
+
+void newTetromino() {
+    tetrominoCounter++;
+    if (tetrominoCounter >= 7) {
+        tetrominoCounter = 0;
+        shuffle_list();
+    }
+
+    currTetrominoIdx = shuffled_pieces[tetrominoCounter];
+    currRotation = 0;
+    currX = (GRID_COLS - 4) / 2;
+    currY = 0;
+    gameOver = !validPos(currTetrominoIdx, currRotation, currX, currY);
+}
+
+bool validPos(int tetromino, int rotation, int posX, int posY) {
+    for (int x = 0; x < 4; x++) {
+        for (int y = 0; y < 4; y++) {
+            int index = rotate(x, y, rotation);
+            if (tetrominoes[tetromino][index] == 0) {
+                continue;
+            }
+
+            int arenaX = x + posX;
+            int arenaY = y + posY;
+            if (arenaX < 0 || arenaX >= GRID_COLS || arenaY < 0 || arenaY >= GRID_ROWS) {
+                return false;
+            }
+
+            if (grid[arenaY][arenaX] != 0) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+int rotate(int x, int y, int rotation) {
+    switch (rotation % 4) {
+    case 0:
+        return x + y * 4;
+    case 1:
+        return 12 + y - (x * 4);
+    case 2:
+        return 15 - (y * 4) - x;
+    case 3:
+        return 3 - y + (x * 4);
+    default:
+        return 0;
+    }
+}
+
+bool moveDown() {
+    if (validPos(currTetrominoIdx, currRotation, currX, currY + 1)) {
+        currY++;
+        return true;
+    }
+
+    return false;
+}
+
+void addToArena() {
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            int index = rotate(x, y, currRotation);
+            int id = tetrominoes[currTetrominoIdx][index];
+            if (id == 0) {
+                continue;
+            }
+
+            int arenaX = currX + x;
+            int arenaY = currY + y;
+            grid[arenaY][arenaX] = id;
+        }
+    }
+}
+
+void checkLines() {
+    int clearedLines = 0;
+
+    for (int y = GRID_ROWS - 1; y >= 0; y--) {
+        bool lineFull = true;
+        for (int x = 0; x < GRID_COLS; x++) {
+            if (0 == grid[y][x]) {
+                lineFull = false;
+                break;
+            }
+        }
+
+        if (!lineFull) {
+            continue;
+        }
+
+        clearedLines++;
+        for (int yy = y; yy > 0; yy--) {
+            for (int xx = 0; xx < GRID_COLS; xx++) {
+                grid[yy][xx] = grid[yy - 1][xx];
+            }
+        }
+
+        memset(grid[0], 0, sizeof(grid[0]));
+        y++;
+    }
+
+    if (clearedLines > 0) {
+        score += 100 * clearedLines;
+        if ((score % 1000) == 0) {
+            speed -= 100;
+        } 
+    }
+}
+
+void handle_input()
+{
+    if (IsButtonPressed(BUTTON_LEFT)) {
+        if (validPos(currTetrominoIdx, currRotation, currX - 1, currY)) {
+            currX--;
+        }
+    }
+    
+    if (IsButtonPressed(BUTTON_RIGHT)) {
+        if (validPos(currTetrominoIdx, currRotation, currX + 1, currY)) {
+            currX++;
+        }
+    }
+
+    if (IsButtonPressed(BUTTON_A)) {
+        if (validPos(currTetrominoIdx, (currRotation + 1) % 4, currX, currY)) {
+            currRotation = (currRotation + 1) % 4;
+        }
+    }
+
+    if (IsButtonPressed(BUTTON_DOWN)) {
+        int y = currY;
+        while (validPos(currTetrominoIdx, currRotation, currX, y)) {
+            currY = y;
+            y += 1;
+        }
+    }
+}
 
 int main()
 {
@@ -19,47 +241,38 @@ int main()
     
     stdio_init_all();
 
-    for (int i = 0; i < 64; ++i)
-    {
-        sprites[sprite_count++] = (Sprite)
-        {
-            .x = 16 * i,
-            .y = 16 * i + 8,
-            .width = 16,
-            .height = 16,
-            .data = player,
-            .flags = ALPHA
-        };
-    }
+    init_grid_sprites();
+    shuffle_list();
+    newTetromino();
+    draw_grid();
 
     InitVideo();
     InitController();
     InitAudio(AUDIO_SAMPLE_RATE);
 
+    uint32_t last_time = to_ms_since_boot(get_absolute_time());
+
     while (true) 
     {
+        uint32_t curr_time = to_ms_since_boot(get_absolute_time()); 
+        uint32_t elapsed = curr_time - last_time;
+
+        if (!gameOver && elapsed >= speed)
+        {
+            if (!moveDown()) {
+                addToArena();
+                checkLines();
+                newTetromino();
+            }
+
+            last_time = curr_time;
+        }
+
+
         PollController();
-        if (IsButtonPressed(BUTTON_B)) {
-            PlaySound(oneup_buffer, 10942);
-        }
 
-        if (IsButtonPressed(BUTTON_A)) {
-            PlaySound(smw_jump, 7325);
-        }
-
-        int dx = IsButtonDown(BUTTON_RIGHT) - IsButtonDown(BUTTON_LEFT);
-        int dy = IsButtonDown(BUTTON_DOWN) - IsButtonDown(BUTTON_UP);
-
-        if (IsButtonPressed(BUTTON_X)) {
-            sprites[0].flags ^= FLIP_VERTICAL;
-        }
-
-        if (IsButtonPressed(BUTTON_Y)) {
-            sprites[0].flags ^= FLIP_HORIZONTAL;
-        }
-
-        sprites[0].x += dx;
-        sprites[0].y += dy;
+        handle_input();
+        draw_grid();
 
         WaitForVblank();
     }

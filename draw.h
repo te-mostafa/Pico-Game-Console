@@ -3,11 +3,12 @@
 
 #include <stdint.h>
 
-#define MAX_SPRITES 128
+#define MAX_SPRITES 256
 
 #define FLIP_VERTICAL   1
 #define FLIP_HORIZONTAL 2
 #define ALPHA           4
+#define HOLD_BYTE       8 // Repeatedly draw first byte of data (for drawing solid rects)
 
 #define COLOR_KEY    0xC7
 
@@ -22,11 +23,7 @@ typedef struct
 extern Sprite sprites[MAX_SPRITES];
 extern int sprite_count;
 
-// Copy packed 8-bit pixels to RAM. Returns NULL on failure.
-// Image* LoadImage(const uint8_t* data, uint32_t size, uint32_t width);
-
 // Fill WIDTH 8-bit pixels for row y. Called with a one-scanline deadline.
 void RenderLine(uint8_t *line, unsigned int y);
-
 
 #endif
