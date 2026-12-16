@@ -11,6 +11,10 @@
 #include "audio.h"
 #include "gamepad.h"
 
+#include "beep.h"
+#include "hit.h"
+#include "music.h"
+
 enum
 {
     GRID_COLS = 10,
@@ -38,8 +42,10 @@ const int tetrominoes[7][16] = {
     {0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 7, 7, 0, 0, 0, 0}   // J
 };
 
+#define BASE_SPEED 500
+
 uint32_t score = 0;
-uint32_t speed = 500;
+uint32_t speed = BASE_SPEED;
 bool gameOver = false;
 int currTetrominoIdx;
 int tetrominoCounter = 0;
@@ -49,6 +55,7 @@ int currY = 0;
 
 bool validPos(int tetromino, int rotation, int posX, int posY);
 int rotate(int x, int y, int rotation);
+void reset_game();
 
 static void init_grid_sprites(void)
 {
@@ -95,13 +102,14 @@ void shuffle_list() {
 }
 
 void newTetromino() {
-    tetrominoCounter++;
+
     if (tetrominoCounter >= 7) {
         tetrominoCounter = 0;
         shuffle_list();
     }
-
+    
     currTetrominoIdx = shuffled_pieces[tetrominoCounter];
+    tetrominoCounter++;
     currRotation = 0;
     currX = (GRID_COLS - 4) / 2;
     currY = 0;
@@ -200,9 +208,7 @@ void checkLines() {
 
     if (clearedLines > 0) {
         score += 100 * clearedLines;
-        if ((score % 1000) == 0) {
-            speed -= 100;
-        } 
+        speed = MAX(BASE_SPEED - 100 * (score / 1000), 50);
     }
 }
 
@@ -211,18 +217,21 @@ void handle_input()
     if (IsButtonPressed(BUTTON_LEFT)) {
         if (validPos(currTetrominoIdx, currRotation, currX - 1, currY)) {
             currX--;
+            PlaySound(beep, count_of(beep));
         }
     }
     
     if (IsButtonPressed(BUTTON_RIGHT)) {
         if (validPos(currTetrominoIdx, currRotation, currX + 1, currY)) {
             currX++;
+            PlaySound(beep, count_of(beep));
         }
     }
 
     if (IsButtonPressed(BUTTON_A)) {
         if (validPos(currTetrominoIdx, (currRotation + 1) % 4, currX, currY)) {
             currRotation = (currRotation + 1) % 4;
+            PlaySound(beep, count_of(beep));
         }
     }
 
@@ -233,6 +242,26 @@ void handle_input()
             y += 1;
         }
     }
+
+    if (gameOver && IsButtonPressed(BUTTON_B)) {
+        reset_game();
+    }
+}
+
+void reset_game()
+{
+    score = 0;
+    speed = BASE_SPEED;
+    gameOver = false;
+    currTetrominoIdx = 0;
+    tetrominoCounter = 0;
+    currRotation = 0;
+    currX = 0;
+    currY = 0;
+    init_grid_sprites();
+    shuffle_list();
+    newTetromino();
+    draw_grid();
 }
 
 int main()
@@ -241,9 +270,7 @@ int main()
     
     stdio_init_all();
 
-    init_grid_sprites();
-    shuffle_list();
-    newTetromino();
+    reset_game();
     draw_grid();
 
     InitVideo();
@@ -251,6 +278,8 @@ int main()
     InitAudio(AUDIO_SAMPLE_RATE);
 
     uint32_t last_time = to_ms_since_boot(get_absolute_time());
+
+    SetMusic(Tetris_Type_B_VGM_Remix_Eddie_Burke, count_of(Tetris_Type_B_VGM_Remix_Eddie_Burke));
 
     while (true) 
     {
@@ -263,6 +292,7 @@ int main()
                 addToArena();
                 checkLines();
                 newTetromino();
+                PlaySound(hit, count_of(hit));
             }
 
             last_time = curr_time;

@@ -97,3 +97,12 @@ bool PlaySound(const uint16_t *samples, uint32_t sample_count)
     restore_interrupts(saved);
     return accepted;
 }
+
+bool SetMusic(const uint16_t *samples, uint32_t sample_count)
+{
+    if (!initialized) return false;
+    uint32_t saved = save_and_disable_interrupts();
+    bool accepted = AudioMixerSetMusic(samples, sample_count);
+    restore_interrupts(saved);
+    return accepted;
+}

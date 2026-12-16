@@ -28,38 +28,38 @@ set(PICO_BOARD pico2_w CACHE STRING "Board type")
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico_sdk_import.cmake)
 
-project(VGA C CXX ASM)
+project(Tetris C CXX ASM)
 
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(VGA VGA.c video.c gamepad.c audio.c audio_mixer.c draw.c)
+add_executable(Tetris Tetris.c video.c gamepad.c audio.c audio_mixer.c draw.c)
 
-pico_generate_pio_header(VGA ${CMAKE_CURRENT_LIST_DIR}/hsync.pio)
-pico_generate_pio_header(VGA ${CMAKE_CURRENT_LIST_DIR}/vsync.pio)
-pico_generate_pio_header(VGA ${CMAKE_CURRENT_LIST_DIR}/rgb.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/hsync.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/vsync.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/rgb.pio)
 
-pico_set_program_name(VGA "VGA")
-pico_set_program_version(VGA "0.1")
+pico_set_program_name(Tetris "Tetris")
+pico_set_program_version(Tetris "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(VGA 0)
-pico_enable_stdio_usb(VGA 0)
+pico_enable_stdio_uart(Tetris 0)
+pico_enable_stdio_usb(Tetris 0)
 
 # Add the standard library to the build
-target_link_libraries(VGA
+target_link_libraries(Tetris
         pico_stdlib
         pico_rand)
 
 # Add the standard include files to the build
-target_include_directories(VGA PRIVATE
+target_include_directories(Tetris PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
 )
 
 # Add any user requested libraries
-target_link_libraries(VGA 
+target_link_libraries(Tetris 
       hardware_i2c
       hardware_pio  
       hardware_clocks
@@ -67,5 +67,5 @@ target_link_libraries(VGA
       hardware_pwm
     )
 
-pico_add_extra_outputs(VGA)
+pico_add_extra_outputs(Tetris)
 

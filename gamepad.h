@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 // Bits 7 - 4: Byte value
-// Bits 3 - 0: Zero-based bit index (buttons are active-low).
+// Bits 3 - 0: Zero-based bit index (buttons are active-low)
 #define BUTTON_UP    0x50
 #define BUTTON_DOWN  0x46
 #define BUTTON_LEFT  0x51
