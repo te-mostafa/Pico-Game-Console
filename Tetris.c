@@ -11,26 +11,20 @@
 #include "audio.h"
 #include "gamepad.h"
 
+#include "font.h"
+
 #include "beep.h"
 #include "hit.h"
 #include "music.h"
 
-enum
-{
-    GRID_COLS = 10,
-    GRID_ROWS = 20,
-    GRID_X = 250,
-    GRID_Y = 50,
-    CELL_PITCH = 18
-};
-
 _Static_assert(GRID_ROWS * GRID_COLS <= MAX_SPRITES, "Grid exceeds sprite capacity");
 
-// Index 0 is the empty board. Indices 1..7 are the piece IDs.
+// Index 0 is the empty board. Indices 1-7 are the piece IDs.
 static const uint8_t colors[] = {0x49, 0xF2, 0x3F, 0x72, 0x0F, 0xC5, 0x27, 0x80};
 static uint8_t grid[GRID_ROWS][GRID_COLS];
-static uint8_t cell_colors[GRID_ROWS][GRID_COLS];
 static uint8_t shuffled_pieces[] = {0, 1, 2, 3, 4, 5, 6};
+enum { GLYPH_W = 12, GLYPH_H = 18, FONT_WIDTH = 120, COLS = FONT_WIDTH / GLYPH_W, SCORE_DIGITS = 6 };
+static Sprite *score_digits;
 
 const int tetrominoes[7][16] = {
     {0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0},  // I
@@ -57,24 +51,50 @@ bool validPos(int tetromino, int rotation, int posX, int posY);
 int rotate(int x, int y, int rotation);
 void reset_game();
 
-static void init_grid_sprites(void)
+static void draw_score_text(void)
 {
-    memset(grid, 0, sizeof(grid));
+    uint32_t value = score;
+    for (int i = SCORE_DIGITS - 1; i >= 0; --i) {
+        score_digits[i].data = font + (value % 10) * GLYPH_W;
+        value /= 10;
+    }
+}
 
-    for (int y = 0; y < GRID_ROWS; ++y) {
-        for (int x = 0; x < GRID_COLS; ++x) {
-            sprites[y * GRID_COLS + x] = (Sprite){
-                .x = GRID_X + x * CELL_PITCH,
-                .y = GRID_Y + y * CELL_PITCH,
-                .width = CELL_PITCH - 1,
-                .height = CELL_PITCH - 1,
-                .data = &cell_colors[y][x],
-                .flags = HOLD_BYTE,
-            };
-        }
+static void init_score(void)
+{
+    sprite_count = 0;
+    const char label[] = "SCORE";
+
+    for (int i = 0; label[i]; ++i) {
+        // The first row holds digits
+        int letter = label[i] - 'A';
+        int srcX = (letter % COLS) * GLYPH_W;
+        int srcY = (1 + letter / COLS) * GLYPH_H;
+        sprites[sprite_count++] = (Sprite){
+            .x = 435 + i * GLYPH_W,
+            .y = 300,
+            .width = GLYPH_W,
+            .height = GLYPH_H,
+            .data = font + srcY * FONT_WIDTH + srcX,
+            .flags = ALPHA,
+            .stride = FONT_WIDTH,
+        };
     }
 
-    sprite_count = GRID_ROWS * GRID_COLS;
+    score_digits = &sprites[sprite_count];
+    for (int i = 0; i < SCORE_DIGITS; ++i) {
+        sprites[sprite_count++] = (Sprite){
+            .x = 435 + i * GLYPH_W,
+            .y = 318,
+            .width = GLYPH_W,
+            .height = GLYPH_H,
+            .data = font,
+            .flags = ALPHA,
+            .stride = FONT_WIDTH,
+        };
+    }
+
+    draw_score_text();
 }
 
 static void draw_grid(void)
@@ -92,7 +112,8 @@ static void draw_grid(void)
     }
 }
 
-void shuffle_list() {
+void shuffle_list()
+{
     for (int i = 6; i > 0; i--) {
         int j = get_rand_32() % (i + 1);
         int temp = shuffled_pieces[j];
@@ -185,7 +206,7 @@ void checkLines() {
     for (int y = GRID_ROWS - 1; y >= 0; y--) {
         bool lineFull = true;
         for (int x = 0; x < GRID_COLS; x++) {
-            if (0 == grid[y][x]) {
+            if (grid[y][x] == 0) {
                 lineFull = false;
                 break;
             }
@@ -208,6 +229,7 @@ void checkLines() {
 
     if (clearedLines > 0) {
         score += 100 * clearedLines;
+        draw_score_text();
         speed = MAX(BASE_SPEED - 100 * (score / 1000), 50);
     }
 }
@@ -258,7 +280,8 @@ void reset_game()
     currRotation = 0;
     currX = 0;
     currY = 0;
-    init_grid_sprites();
+    init_score();
+    memset(grid, 0, sizeof(grid));
     shuffle_list();
     newTetromino();
     draw_grid();
@@ -279,7 +302,8 @@ int main()
 
     uint32_t last_time = to_ms_since_boot(get_absolute_time());
 
-    SetMusic(Tetris_Type_B_VGM_Remix_Eddie_Burke, count_of(Tetris_Type_B_VGM_Remix_Eddie_Burke));
+    // SetMusic(Tetris_Type_B_VGM_Remix_Eddie_Burke, count_of(Tetris_Type_B_VGM_Remix_Eddie_Burke));
+    SetMusic(silence, count_of(silence));
 
     while (true) 
     {

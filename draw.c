@@ -5,18 +5,35 @@
 #include <string.h>
 
 Sprite sprites[MAX_SPRITES];
+uint8_t cell_colors[GRID_ROWS][GRID_COLS];
 
 int sprite_count;
+
+static inline void __not_in_flash_func(RenderGrid)(uint8_t *line, unsigned int y)
+{
+    unsigned int gy = (int)y - GRID_Y; if (gy >= GRID_ROWS * CELL_PITCH) return;
+
+    if (gy % CELL_PITCH == 0) return;
+
+    const uint8_t* row = cell_colors[gy / CELL_PITCH];
+
+    for (int c = 0; c < GRID_COLS; ++c) {
+        uint8_t color = row[c];
+        uint8_t *dst = line + GRID_X + c * CELL_PITCH;
+        memset(dst, color, CELL_PITCH - 1);
+    }
+}
 
 void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
 {
     memset(line, 0x00, WIDTH);
 
+    RenderGrid(line, y);
+
     int n = MIN(sprite_count, MAX_SPRITES);
 
-    for (int i = 0; i < n; i++)
-    {
-        const Sprite *s = &sprites[i];
+    for (int i = 0; i < n; i++) {
+        const Sprite* s = &sprites[i];
 
         unsigned int sy = y - s->y; if (sy >= s->height) continue;
 
@@ -36,10 +53,11 @@ void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
             continue;
         }
 
+        unsigned stride = s->stride ? s->stride : s->width;
+        const uint8_t *sprite_row = s->data + (sy) * stride;
         uint8_t slow_copy_flags = FLIP_HORIZONTAL | ALPHA;
     
         if (!(s->flags & slow_copy_flags)) {
-            const uint8_t *sprite_row = s->data + sy * s->width + (x0 - s->x);
             memcpy(line + x0, sprite_row, x1 - x0);
         } else {
             for (int x = x0; x < x1; ++x) {
@@ -49,7 +67,7 @@ void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
                     sx = s->width - sx - 1;
                 }
 
-                uint8_t pixel = s->data[sy * s->width + sx];
+                uint8_t pixel = sprite_row[sx];
 
                 if ((s->flags & ALPHA) && (pixel == COLOR_KEY)){
                     continue;
