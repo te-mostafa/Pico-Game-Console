@@ -8,7 +8,6 @@
 #define FLIP_VERTICAL   1
 #define FLIP_HORIZONTAL 2
 #define ALPHA           4
-#define HOLD_BYTE       8 // Repeatedly draw first byte of data (for drawing solid rects)
 
 #define COLOR_KEY    0xC7
 

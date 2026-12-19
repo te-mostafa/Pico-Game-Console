@@ -35,11 +35,18 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(Tetris Tetris.c video.c gamepad.c audio.c audio_mixer.c draw.c)
+add_executable(Tetris
+    src/Tetris.c
+    src/video/video.c
+    src/gamepad/gamepad.c
+    src/audio/audio.c
+    src/audio/audio_mixer.c
+    src/draw.c
+)
 
-pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/hsync.pio)
-pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/vsync.pio)
-pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/rgb.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/src/video/hsync.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/src/video/vsync.pio)
+pico_generate_pio_header(Tetris ${CMAKE_CURRENT_LIST_DIR}/src/video/rgb.pio)
 
 pico_set_program_name(Tetris "Tetris")
 pico_set_program_version(Tetris "0.1")
@@ -55,7 +62,8 @@ target_link_libraries(Tetris
 
 # Add the standard include files to the build
 target_include_directories(Tetris PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}
+        src
+        res
 )
 
 # Add any user requested libraries

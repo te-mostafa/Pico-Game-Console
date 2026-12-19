@@ -6,15 +6,16 @@
 #include "hardware/clocks.h"
 #include "hardware/sync.h"
 
-#include "video.h"
+#include "video/video.h"
 #include "draw.h"
-#include "audio.h"
-#include "gamepad.h"
+#include "audio/audio.h"
+#include "gamepad/gamepad.h"
 
 #include "font.h"
 
 #include "beep.h"
 #include "hit.h"
+#include "lineclear.h"
 #include "music.h"
 
 _Static_assert(GRID_ROWS * GRID_COLS <= MAX_SPRITES, "Grid exceeds sprite capacity");
@@ -60,8 +61,48 @@ static void draw_score_text(void)
     }
 }
 
+static void draw_game_over(void)
+{
+    const char label[] = "GAME OVER";
+
+    for (int i = 0; label[i]; i++) {
+
+        int letter = label[i];
+        letter = (letter == ' ') ? 26 : letter - 'A';
+        int srcX = (letter % COLS) * GLYPH_W;
+        int srcY = (1 + letter / COLS) * GLYPH_H;
+        sprites[sprite_count++] = (Sprite){
+            .x = 230 + i * GLYPH_W,
+            .y = 200,
+            .width = GLYPH_W,
+            .height = GLYPH_H,
+            .data = font + srcY * FONT_WIDTH + srcX,
+            .stride = FONT_WIDTH,
+        };
+    }
+
+    const char label2[] = "PRESS B TO RESTART";
+
+    for (int i = 0; label2[i]; i++) {
+
+        int letter = label2[i];
+        letter = (letter == ' ') ? 26 : letter - 'A';
+        int srcX = (letter % COLS) * GLYPH_W;
+        int srcY = (1 + letter / COLS) * GLYPH_H;
+        sprites[sprite_count++] = (Sprite){
+            .x = 180 + i * GLYPH_W,
+            .y = 300,
+            .width = GLYPH_W,
+            .height = GLYPH_H,
+            .data = font + srcY * FONT_WIDTH + srcX,
+            .stride = FONT_WIDTH,
+        };
+    }
+}
+
 static void init_score(void)
 {
+    memset(sprites, sprite_count, sizeof(sprites[0]));
     sprite_count = 0;
     const char label[] = "SCORE";
 
@@ -76,7 +117,6 @@ static void init_score(void)
             .width = GLYPH_W,
             .height = GLYPH_H,
             .data = font + srcY * FONT_WIDTH + srcX,
-            .flags = ALPHA,
             .stride = FONT_WIDTH,
         };
     }
@@ -230,7 +270,8 @@ void checkLines() {
     if (clearedLines > 0) {
         score += 100 * clearedLines;
         draw_score_text();
-        speed = MAX(BASE_SPEED - 100 * (score / 1000), 50);
+        PlaySound(lineClear, count_of(lineClear));
+        speed = MAX(BASE_SPEED - 50 * (score / 1000), 50);
     }
 }
 
@@ -302,8 +343,7 @@ int main()
 
     uint32_t last_time = to_ms_since_boot(get_absolute_time());
 
-    // SetMusic(Tetris_Type_B_VGM_Remix_Eddie_Burke, count_of(Tetris_Type_B_VGM_Remix_Eddie_Burke));
-    SetMusic(silence, count_of(silence));
+    SetMusic(Tetris_Type_B_VGM_Remix_Eddie_Burke, count_of(Tetris_Type_B_VGM_Remix_Eddie_Burke));
 
     while (true) 
     {
@@ -317,6 +357,10 @@ int main()
                 checkLines();
                 newTetromino();
                 PlaySound(hit, count_of(hit));
+            }
+
+            if (gameOver) {
+                draw_game_over();
             }
 
             last_time = curr_time;

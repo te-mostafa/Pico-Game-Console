@@ -74,7 +74,7 @@ static void __not_in_flash_func(on_line_complete)(void)
         ready_line = HEIGHT;
     }
 
-    // Repeat the current pixels if rendering missed this line's deadline.
+    // Repeat the current pixels if rendering missed this line's deadline
     dma_channel_set_read_addr(rgb_dma_chan, scanning, true);
     if (line + 1 < HEIGHT) irq_set_pending(render_irq);
 }

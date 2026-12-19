@@ -1,5 +1,5 @@
 #include "draw.h"
-#include "video.h"
+#include "video/video.h"
 
 #include "pico/stdlib.h"
 #include <string.h>
@@ -7,7 +7,7 @@
 Sprite sprites[MAX_SPRITES];
 uint8_t cell_colors[GRID_ROWS][GRID_COLS];
 
-int sprite_count;
+int sprite_count = 0;
 
 static inline void __not_in_flash_func(RenderGrid)(uint8_t *line, unsigned int y)
 {
@@ -44,14 +44,6 @@ void __not_in_flash_func(RenderLine)(uint8_t *line, unsigned int y)
         int x0 = MAX(s->x, 0);
         int x1 = MIN(s->x + s->width, WIDTH);
         if (x0 >= x1) continue;
-
-        if (s->flags & HOLD_BYTE) {
-            uint8_t color = s->data[0];
-            if (!(s->flags & ALPHA) || color != COLOR_KEY){
-                memset(line + x0, color, x1 - x0);
-            }
-            continue;
-        }
 
         unsigned stride = s->stride ? s->stride : s->width;
         const uint8_t *sprite_row = s->data + (sy) * stride;
