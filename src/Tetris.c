@@ -20,7 +20,6 @@
 
 _Static_assert(GRID_ROWS * GRID_COLS <= MAX_SPRITES, "Grid exceeds sprite capacity");
 
-// Index 0 is the empty board. Indices 1-7 are the piece IDs.
 static const uint8_t colors[] = {0x49, 0xF2, 0x3F, 0x72, 0x0F, 0xC5, 0x27, 0x80};
 static uint8_t grid[GRID_ROWS][GRID_COLS];
 static uint8_t shuffled_pieces[] = {0, 1, 2, 3, 4, 5, 6};

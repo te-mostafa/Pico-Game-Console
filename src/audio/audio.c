@@ -8,7 +8,7 @@
 #include "hardware/pwm.h"
 #include "hardware/sync.h"
 
-#define GPIO_AUDIO 28
+#define GPIO_AUDIO 28 // Pin 34
 #define AUDIO_PWM_WRAP 255u
 
 static int pwm_chan = -1;

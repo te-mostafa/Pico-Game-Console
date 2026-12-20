@@ -9,6 +9,7 @@ uint8_t cell_colors[GRID_ROWS][GRID_COLS];
 
 int sprite_count = 0;
 
+// Render the grid independently from sprite loop. Reduces CPU cycles compared to one sprite per cell
 static inline void __not_in_flash_func(RenderGrid)(uint8_t *line, unsigned int y)
 {
     unsigned int gy = (int)y - GRID_Y; if (gy >= GRID_ROWS * CELL_PITCH) return;

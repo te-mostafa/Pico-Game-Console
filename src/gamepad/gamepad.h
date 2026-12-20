@@ -28,9 +28,9 @@ bool InitController(void);
 void PollController(void);
 bool IsButtonDown(uint8_t button);
 bool IsButtonPressed(uint8_t button); // Button was just pressed this frame
-int8_t GetLeftStickX(void); // Centered at zero; returns zero on a failed poll.
-int8_t GetLeftStickY(void); // Centered at zero; returns zero on a failed poll.
-int8_t GetRightStickX(void); // Centered at zero; returns zero on a failed poll.
-int8_t GetRightStickY(void); // Centered at zero; returns zero on a failed poll.
+int8_t GetLeftStickX(void); // Centered at zero; returns zero on a failed poll
+int8_t GetLeftStickY(void); // Centered at zero; returns zero on a failed poll
+int8_t GetRightStickX(void); // Centered at zero; returns zero on a failed poll
+int8_t GetRightStickY(void); // Centered at zero; returns zero on a failed poll
 
 #endif

@@ -10,10 +10,11 @@
 // as a 16-bit DMA timer fraction of clk_sys.
 void InitAudio(uint32_t sample_rate);
 
+// Add sound to audio mixer voices.
+// Returns false if the mixer is full or audio system is uninitialized.
 bool PlaySound(const uint16_t *samples, uint32_t sample_count);
 
-// Start or replace the looping track alongside eight one-shot effects.
-// Call on the InitAudio core. Keep the samples valid until the track is replaced.
+// Start or replace the looping track alongside one-shot effects.
 // A null or empty buffer returns false and leaves the current track playing.
 bool SetMusic(const uint16_t *samples, uint32_t sample_count);
 

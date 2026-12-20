@@ -21,7 +21,7 @@ static uint8_t __attribute__((aligned(4))) line_data_buffer_even[WIDTH];
 static uint8_t __attribute__((aligned(4))) line_data_buffer_odd[WIDTH];
 static int rgb_dma_chan;
 static int render_irq;
-// Negative lines consume black pixels in the tail of the vertical back porch.
+// Negative lines consume black pixels in the tail of the vertical back porch
 static volatile int active_line = -vsync_DUMMY_LINES;
 static uint32_t black_word;
 static dma_channel_config pixel_config, blank_config;
